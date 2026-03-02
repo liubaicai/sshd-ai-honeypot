@@ -19,36 +19,28 @@ const fixDirnamePlugin = {
     },
 };
 
-// Plugin: copy .node native addons to dist/ and rewrite require paths accordingly
-const nativeModulesPlugin = {
-    name: 'native-modules',
+// Plugin: stub out .node native addons AND optional native packages as empty modules.
+// ssh2's sshcrypto.node and cpu-features are both loaded inside try/catch with
+// pure-JS fallbacks, so stubbing them keeps the bundle a true single file that
+// runs on any platform (Linux / Windows / macOS) with Node.js 18+.
+const stubNativeModulesPlugin = {
+    name: 'stub-native-modules',
     setup(build) {
-        const collected = [];
-
-        build.onResolve({ filter: /\.node$/ }, (args) => {
-            let resolved;
-            try {
-                resolved = require.resolve(
-                    path.isAbsolute(args.path) ? args.path : path.join(args.resolveDir, args.path)
-                );
-            } catch {
-                return { external: true };
-            }
-            const basename = path.basename(resolved);
-            collected.push({ src: resolved, basename });
-            // Rewrite to a path relative to the bundle output file
-            return { path: './' + basename, external: true };
-        });
-
-        build.onEnd(() => {
-            const outdir = path.dirname(build.initialOptions.outfile || 'dist/bundle.js');
-            fs.mkdirSync(outdir, { recursive: true });
-            for (const { src, basename } of collected) {
-                const dest = path.join(outdir, basename);
-                fs.copyFileSync(src, dest);
-                console.log(`  Copied native addon: ${basename} → dist/`);
-            }
-        });
+        // Stub .node binary addons
+        build.onResolve({ filter: /\.node$/ }, (args) => ({
+            path: args.path,
+            namespace: 'stub-native',
+        }));
+        // Stub cpu-features (optional, try/catch in ssh2/constants.js)
+        build.onResolve({ filter: /^cpu-features$/ }, () => ({
+            path: 'cpu-features',
+            namespace: 'stub-native',
+        }));
+        build.onLoad({ filter: /.*/, namespace: 'stub-native' }, () => ({
+            // Return a callable no-op so require('cpu-features')() doesn't throw
+            contents: 'module.exports = function(){ return {}; };',
+            loader: 'js',
+        }));
     },
 };
 
@@ -61,18 +53,15 @@ async function build() {
         platform: 'node',
         target: 'node18',
         outfile,
-        // cpu-features is optional in ssh2; keep it external to avoid native build issues
-        external: ['cpu-features'],
-        plugins: [fixDirnamePlugin, nativeModulesPlugin],
+        plugins: [fixDirnamePlugin, stubNativeModulesPlugin],
         minify: false,
         sourcemap: false,
         logLevel: 'info',
     });
 
     console.log('\n✅ Bundle created: dist/bundle.js');
-    console.log('\nMinimal deployment (defaults embedded):');
+    console.log('\nMinimal deployment (single file):');
     console.log('  dist/bundle.js   ← only file required');
-    console.log('  *.node           ← native addons (auto-copied, if any)');
     console.log('\nOptional overrides (place next to bundle.js):');
     console.log('  config.json       ← overrides embedded default config');
     console.log('  vfs.template.json ← overrides embedded default filesystem template');
