@@ -1,0 +1,15 @@
+{
+  "watch": [
+    "src",
+    "config.json",
+    "config.example.json",
+    "vfs.template.json",
+    "package.json"
+  ],
+  "ext": "js,json",
+  "ignore": [
+    "logs/**",
+    "node_modules/**"
+  ],
+  "exec": "node src/server.js"
+}

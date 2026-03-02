@@ -1,0 +1,32 @@
+{
+  "ssh": {
+    "port": 22,
+    "host": "0.0.0.0"
+  },
+  "ai": {
+    "enabled": true,
+    "pureMode": false,
+    "host": "http://127.0.0.1:11434/v1",
+    "apiKey": "123456",
+    "model": "hf.co/MaziyarPanahi/Qwen2.5-1.5B-Instruct-GGUF:Q4_K_M",
+    "maxTokens": 300,
+    "temperature": 0.3,
+    "timeoutMs": 180000,
+    "historyTurns": 12,
+    "requestRetries": 2,
+    "retryDelayMs": 10000,
+    "cacheEnabled": true,
+    "cacheSize": 100
+  },
+  "logging": {
+    "level": "info",
+    "directory": "./logs",
+    "maxFiles": "30d",
+    "maxSize": "20m",
+    "maxResponseLength": 2000,
+    "storePasswords": true
+  },
+  "vfs": {
+    "templateFile": "./vfs.template.json"
+  }
+}

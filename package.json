@@ -1,0 +1,27 @@
+{
+  "name": "honeypots-ai-ssh",
+  "version": "1.0.0",
+  "description": "AI-powered SSH honeypot server",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js"
+  },
+  "keywords": [
+    "ssh",
+    "honeypot",
+    "security",
+    "ai"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "openai": "^6.19.0",
+    "ssh2": "^1.15.0",
+    "winston": "^3.11.0",
+    "winston-daily-rotate-file": "^4.7.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.3"
+  }
+}
