@@ -17,6 +17,7 @@
   ],
   "author": "",
   "license": "MIT",
+  "packageManager": "pnpm@9.15.4",
   "dependencies": {
     "openai": "^6.19.0",
     "ssh2": "^1.15.0",
