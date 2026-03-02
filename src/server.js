@@ -8,16 +8,23 @@ const AIService = require('./ai-service');
 const VirtualFileSystem = require('./filesystem');
 const CommandHandler = require('./command-handler');
 
+const DEFAULT_CONFIG = require('../config.example.json');
+
 function loadConfig() {
     const configPath = path.join(__dirname, '..', 'config.json');
-    const examplePath = path.join(__dirname, '..', 'config.example.json');
     let loadedConfig;
 
     try {
         loadedConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
     } catch (error) {
-        console.error('配置文件 config.json 不存在或格式错误，改用 config.example.json');
-        loadedConfig = JSON.parse(fs.readFileSync(examplePath, 'utf8'));
+        console.warn('未找到 config.json，使用内置默认配置');
+        loadedConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+        try {
+            fs.writeFileSync(configPath, JSON.stringify(DEFAULT_CONFIG, null, 2), 'utf8');
+            console.warn('已将默认配置写入 config.json，请根据需要修改后重启服务');
+        } catch (writeError) {
+            console.warn('内置默认配置写入失败（只读环境？）', writeError.message);
+        }
     }
 
     const parseBooleanEnv = (value) => {

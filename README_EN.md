@@ -118,6 +118,28 @@ ssh test@127.0.0.1 -p 22
 # Any username / password will be accepted (honeypot mode)
 ```
 
+### Single-File Bundle (Optional)
+
+To pack the source and all dependencies into a single JS file for easy server deployment:
+
+```bash
+# Build (outputs to dist/bundle.js, ~1.7MB)
+pnpm build
+```
+
+The contents of `config.example.json` and `vfs.template.json` are **embedded** into the bundle as defaults.
+
+| File | Required | Notes |
+|------|----------|-------|
+| `dist/bundle.js` | ✅ Yes | Contains all deps and embedded defaults |
+| `config.json` | Optional | When present, overrides the embedded default config |
+| `vfs.template.json` | Optional | When present, overrides the embedded default VFS template |
+
+```bash
+# Run on the target server (no node_modules needed)
+node bundle.js
+```
+
 ---
 
 ## ⚙️ Configuration

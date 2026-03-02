@@ -118,6 +118,28 @@ ssh test@127.0.0.1 -p 22
 # 任意用户名 / 密码均可登录（蜜罐模式）
 ```
 
+### 单文件打包部署（可选）
+
+如需将源码与所有依赖打包为单个 JS 文件，方便拷贝到服务器部署：
+
+```bash
+# 构建（输出到 dist/bundle.js，约 1.7MB）
+pnpm build
+```
+
+`config.example.json` 和 `vfs.template.json` 的内容已**内嵌**到 bundle 中作为默认值。
+
+| 部署文件 | 是否必须 | 说明 |
+|----------|----------|------|
+| `dist/bundle.js` | ✅ 必须 | 含全部依赖和内嵌默认值 |
+| `config.json` | 可选 | 存在时覆盖内嵌默认配置 |
+| `vfs.template.json` | 可选 | 存在时覆盖内嵌默认文件系统模板 |
+
+```bash
+# 在目标服务器上直接运行（无需 node_modules）
+node bundle.js
+```
+
 ---
 
 ## ⚙️ 配置说明

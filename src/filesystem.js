@@ -1,6 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 
+const DEFAULT_TEMPLATE = require('../vfs.template.json');
+
 function now() {
     return Date.now();
 }
@@ -79,11 +81,18 @@ class VirtualFileSystem {
             this.logInfo('虚拟文件系统模板加载成功', { templatePath });
             return sanitized;
         } catch (error) {
-            this.logWarn('虚拟文件系统模板加载失败，使用内置默认模板', {
+            this.logInfo('未找到 vfs.template.json，使用内置默认模板', {
                 templatePath,
                 error: error.message
             });
-            return this.buildFallbackTemplate();
+            try {
+                fs.writeFileSync(templatePath, JSON.stringify(DEFAULT_TEMPLATE, null, 2), 'utf8');
+                this.logInfo('已将默认模板写入 vfs.template.json，下次启动将直接读取该文件', { templatePath });
+            } catch (writeError) {
+                this.logWarn('默认模板写入失败（只读环境？）', { templatePath, error: writeError.message });
+            }
+            const rootNode = DEFAULT_TEMPLATE.root || DEFAULT_TEMPLATE;
+            return this.sanitizeNode(rootNode, true);
         }
     }
 
