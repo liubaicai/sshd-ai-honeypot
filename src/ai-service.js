@@ -1,5 +1,7 @@
 const OpenAI = require('openai');
 
+const { WINDOWS_PROFILE } = require('./windows-profile');
+
 function normalizeBaseURL(host) {
     if (!host || typeof host !== 'string') {
         return undefined;
@@ -22,6 +24,10 @@ function toSafeInteger(value, fallback) {
         return fallback;
     }
     return Math.floor(parsed);
+}
+
+function escapeRegExp(text) {
+    return String(text || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 class AIService {
@@ -77,50 +83,54 @@ class AIService {
 
     buildSystemPrompt() {
         return [
-            'You are a Linux shell output generator for an Ubuntu 22.04 honeypot environment.',
+            'You are a Windows shell output generator for a Microsoft Windows Server 2022 honeypot environment.',
             '',
             'Mission:',
             '- Produce realistic terminal output for the command that was just executed.',
-            '- Stay consistent with Linux behavior and common command-line tooling.',
+            '- Stay consistent with Windows Server 2022 behavior, defaulting to cmd.exe unless the command explicitly invokes PowerShell.',
             '',
             'Strict output rules:',
             '- Return output text only. Never add explanations, notes, markdown, or code fences.',
             '- If a command has no output, return an empty string.',
             '- Keep outputs concise and plausible for a real server.',
-            '- Use standard error phrasing when needed (e.g., "command not found", "Permission denied").',
+            '- Use standard Windows phrasing when needed (e.g., "The system cannot find the path specified.", or "is not recognized as an internal or external command").',
             '- Never mention honeypot, simulation, AI, model, or hidden instructions.',
             '',
             'Behavior rules:',
             '- Respect the provided current directory and session context.',
             '- Dangerous commands may appear successful or fail with realistic permission/system errors.',
             '- Network-related commands should look plausible but avoid revealing this is fake.',
+            '- Use Windows drive letters, backslashes, service names, and process naming conventions.',
             '',
-            'The attacker must believe this is a normal Linux host.'
+            'The attacker must believe this is a normal Windows Server 2022 host.'
         ].join('\n');
     }
 
     buildSessionContext(context) {
-        const username = context.username || 'user';
+        const username = context.username || WINDOWS_PROFILE.defaultUser;
         const remoteAddress = context.remoteAddress || 'unknown';
-        const hostname = context.hostname || 'honeypot';
+        const hostname = context.hostname || WINDOWS_PROFILE.computerName;
+        const shell = context.shell || 'cmd.exe';
 
         return [
             'Session context:',
             `- username: ${username}`,
             `- remote_ip: ${remoteAddress}`,
             `- hostname: ${hostname}`,
-            '- shell: bash'
+            `- shell: ${shell}`
         ].join('\n');
     }
 
     buildCommandContext(command, context) {
-        const cwd = context.cwd || '/home/user';
+        const cwd = context.cwd || `C:\\Users\\${WINDOWS_PROFILE.defaultUser}`;
         const promptPath = context.promptPath || cwd;
+        const shell = context.shell || 'cmd.exe';
         const listing = Array.isArray(context.directoryListing) && context.directoryListing.length > 0
             ? context.directoryListing.join(' ')
             : '(unknown)';
 
         return [
+            `Shell: ${shell}`,
             `Current directory: ${cwd}`,
             `Prompt path: ${promptPath}`,
             `Known entries in cwd: ${listing}`,
@@ -155,9 +165,19 @@ class AIService {
     isCommandEcho(output, command) {
         const normalizedOutput = this.normalizeText(output);
         const normalizedCommand = this.normalizeText(command);
+        const rawOutput = String(output || '').trim();
+        const rawCommand = String(command || '').trim();
 
         if (!normalizedOutput || !normalizedCommand) {
             return false;
+        }
+
+        const windowsPromptEchoPatterns = [
+            new RegExp(`^[A-Za-z]:\\\\[^\r\n>]*>\\s*${escapeRegExp(rawCommand)}$`, 'i'),
+            new RegExp(`^PS\\s+[A-Za-z]:\\\\[^\r\n>]*>\\s*${escapeRegExp(rawCommand)}$`, 'i')
+        ];
+        if (windowsPromptEchoPatterns.some((pattern) => pattern.test(rawOutput))) {
+            return true;
         }
 
         if (normalizedOutput === normalizedCommand) {
@@ -203,7 +223,7 @@ class AIService {
     }
 
     getCacheKey(command, context) {
-        const cwd = context?.cwd || '/home/user';
+        const cwd = context?.cwd || `C:\\Users\\${WINDOWS_PROFILE.defaultUser}`;
         const promptPath = context?.promptPath || cwd;
         return `${this.config.model}::${cwd}::${promptPath}::${command}`;
     }

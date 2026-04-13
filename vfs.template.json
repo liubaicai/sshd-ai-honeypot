@@ -1,313 +1,519 @@
 {
   "root": {
     "type": "directory",
-    "owner": "root",
-    "group": "root",
-    "mode": "0755",
+    "owner": "SYSTEM",
     "children": {
-      "bin": {
+      "C": {
         "type": "directory",
-        "owner": "root",
-        "group": "root",
-        "mode": "0755",
+        "owner": "SYSTEM",
+        "label": "System",
+        "serial": "4C3F-8A21",
+        "totalBytes": 214748364800,
         "children": {
-          "bash": { "type": "file", "owner": "root", "group": "root", "mode": "0755", "content": "ELF binary\n" },
-          "sh": { "type": "file", "owner": "root", "group": "root", "mode": "0755", "content": "ELF binary\n" },
-          "ls": { "type": "file", "owner": "root", "group": "root", "mode": "0755", "content": "ELF binary\n" },
-          "cat": { "type": "file", "owner": "root", "group": "root", "mode": "0755", "content": "ELF binary\n" }
-        }
-      },
-      "boot": {
-        "type": "directory",
-        "owner": "root",
-        "group": "root",
-        "mode": "0755",
-        "children": {
-          "vmlinuz-5.15.0-91-generic": { "type": "file", "owner": "root", "group": "root", "mode": "0644", "content": "[kernel image]\n" },
-          "initrd.img-5.15.0-91-generic": { "type": "file", "owner": "root", "group": "root", "mode": "0644", "content": "[initramfs image]\n" },
-          "grub": {
+          "PerfLogs": {
             "type": "directory",
-            "owner": "root",
-            "group": "root",
-            "mode": "0755",
-            "children": {
-              "grub.cfg": { "type": "file", "owner": "root", "group": "root", "mode": "0644", "content": "set timeout=5\nmenuentry 'Ubuntu' {}\n" }
-            }
-          }
-        }
-      },
-      "dev": {
-        "type": "directory",
-        "owner": "root",
-        "group": "root",
-        "mode": "0755",
-        "children": {
-          "null": { "type": "file", "owner": "root", "group": "root", "mode": "0666", "content": "" },
-          "zero": { "type": "file", "owner": "root", "group": "root", "mode": "0666", "content": "" },
-          "random": { "type": "file", "owner": "root", "group": "root", "mode": "0666", "content": "" },
-          "tty": { "type": "file", "owner": "root", "group": "root", "mode": "0666", "content": "" }
-        }
-      },
-      "etc": {
-        "type": "directory",
-        "owner": "root",
-        "group": "root",
-        "mode": "0755",
-        "children": {
-          "hostname": { "type": "file", "owner": "root", "group": "root", "mode": "0644", "content": "honeypot\n" },
-          "hosts": { "type": "file", "owner": "root", "group": "root", "mode": "0644", "content": "127.0.0.1 localhost\n127.0.1.1 honeypot\n::1 localhost ip6-localhost ip6-loopback\n" },
-          "resolv.conf": { "type": "file", "owner": "root", "group": "root", "mode": "0644", "content": "nameserver 8.8.8.8\nnameserver 1.1.1.1\n" },
-          "issue": { "type": "file", "owner": "root", "group": "root", "mode": "0644", "content": "Ubuntu 22.04.4 LTS \\n \\l\n" },
-          "motd": { "type": "file", "owner": "root", "group": "root", "mode": "0644", "content": "Welcome to Ubuntu 22.04.4 LTS\n" },
-          "os-release": { "type": "file", "owner": "root", "group": "root", "mode": "0644", "content": "NAME=\"Ubuntu\"\nVERSION=\"22.04.4 LTS (Jammy Jellyfish)\"\nID=ubuntu\nPRETTY_NAME=\"Ubuntu 22.04.4 LTS\"\n" },
-          "passwd": { "type": "file", "owner": "root", "group": "root", "mode": "0644", "content": "root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nbin:x:2:2:bin:/bin:/usr/sbin/nologin\nsys:x:3:3:sys:/dev:/usr/sbin/nologin\nsync:x:4:65534:sync:/bin:/bin/sync\ngames:x:5:60:games:/usr/games:/usr/sbin/nologin\nman:x:6:12:man:/var/cache/man:/usr/sbin/nologin\nlp:x:7:7:lp:/var/spool/lpd:/usr/sbin/nologin\nmail:x:8:8:mail:/var/mail:/usr/sbin/nologin\nnews:x:9:9:news:/var/spool/news:/usr/sbin/nologin\nuucp:x:10:10:uucp:/var/spool/uucp:/usr/sbin/nologin\nproxy:x:13:13:proxy:/bin:/usr/sbin/nologin\nwww-data:x:33:33:www-data:/var/www:/usr/sbin/nologin\nbackup:x:34:34:backup:/var/backups:/usr/sbin/nologin\nlist:x:38:38:Mailing List Manager:/var/list:/usr/sbin/nologin\nirc:x:39:39:ircd:/run/ircd:/usr/sbin/nologin\ngnats:x:41:41:Gnats Bug-Reporting System:/var/lib/gnats:/usr/sbin/nologin\nnobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin\nsystemd-network:x:998:998:systemd Network Management:/:/usr/sbin/nologin\nsystemd-resolve:x:997:997:systemd Resolver:/:/usr/sbin/nologin\nmessagebus:x:100:102::/nonexistent:/usr/sbin/nologin\nsyslog:x:101:103::/home/syslog:/usr/sbin/nologin\n_apt:x:102:65534::/nonexistent:/usr/sbin/nologin\ntss:x:103:109:TPM software stack,,,:/var/lib/tpm:/bin/false\nuuidd:x:104:110::/run/uuidd:/usr/sbin/nologin\ntcpdump:x:105:111::/nonexistent:/usr/sbin/nologin\nsshd:x:106:65534::/run/sshd:/usr/sbin/nologin\nlandscape:x:107:112::/var/lib/landscape:/usr/sbin/nologin\npollinate:x:108:1::/var/cache/pollinate:/bin/false\nfwupd-refresh:x:109:113:fwupd-refresh user,,,:/run/systemd:/usr/sbin/nologin\nusbmux:x:110:46:usbmux daemon,,,:/var/lib/usbmux:/usr/sbin/nologin\n{{passwd_user}}:x:1000:1000:{{passwd_user}}:/home/{{passwd_user}}:/bin/bash\n" },
-          "group": { "type": "file", "owner": "root", "group": "root", "mode": "0644", "content": "root:x:0:\nsudo:x:27:{{username}}\nwww-data:x:33:\n" },
-          "shadow": { "type": "file", "owner": "root", "group": "shadow", "mode": "0640", "content": "root:*:19701:0:99999:7:::\n{{username}}:*:19701:0:99999:7:::\n" },
-          "shells": { "type": "file", "owner": "root", "group": "root", "mode": "0644", "content": "/bin/sh\n/bin/bash\n/usr/bin/bash\n" },
-          "profile": { "type": "file", "owner": "root", "group": "root", "mode": "0644", "content": "if [ -n \"$BASH\" ]; then\n  if [ -f /etc/bash.bashrc ]; then\n    . /etc/bash.bashrc\n  fi\nfi\n" },
-          "ssh": {
-            "type": "directory",
-            "owner": "root",
-            "group": "root",
-            "mode": "0755",
-            "children": {
-              "sshd_config": { "type": "file", "owner": "root", "group": "root", "mode": "0644", "content": "Port 22\nPermitRootLogin prohibit-password\nPasswordAuthentication yes\nUsePAM yes\nX11Forwarding yes\nSubsystem sftp /usr/lib/openssh/sftp-server\n" },
-              "ssh_config": { "type": "file", "owner": "root", "group": "root", "mode": "0644", "content": "Host *\n    SendEnv LANG LC_*\n    HashKnownHosts yes\n" }
-            }
+            "owner": "SYSTEM",
+            "children": {}
           },
-          "cron.d": {
+          "Program Files": {
             "type": "directory",
-            "owner": "root",
-            "group": "root",
-            "mode": "0755",
+            "owner": "SYSTEM",
             "children": {
-              "sysstat": { "type": "file", "owner": "root", "group": "root", "mode": "0644", "content": "*/10 * * * * root command -v debian-sa1 > /dev/null && debian-sa1 1 1\n" }
-            }
-          },
-          "systemd": {
-            "type": "directory",
-            "owner": "root",
-            "group": "root",
-            "mode": "0755",
-            "children": {
-              "system": {
+              "Common Files": {
                 "type": "directory",
-                "owner": "root",
-                "group": "root",
-                "mode": "0755",
+                "owner": "SYSTEM",
+                "children": {}
+              },
+              "Internet Explorer": {
+                "type": "directory",
+                "owner": "SYSTEM",
                 "children": {
-                  "ssh.service": { "type": "file", "owner": "root", "group": "root", "mode": "0644", "content": "[Unit]\nDescription=OpenBSD Secure Shell server\n[Service]\nExecStart=/usr/sbin/sshd -D\n" }
+                  "iexplore.exe": {
+                    "type": "file",
+                    "owner": "SYSTEM",
+                    "readonly": true,
+                    "content": "MZ binary\n"
+                  }
+                }
+              },
+              "OpenSSH": {
+                "type": "directory",
+                "owner": "SYSTEM",
+                "children": {
+                  "ssh.exe": {
+                    "type": "file",
+                    "owner": "SYSTEM",
+                    "readonly": true,
+                    "content": "MZ binary\n"
+                  }
                 }
               }
             }
-          }
-        }
-      },
-      "home": {
-        "type": "directory",
-        "owner": "root",
-        "group": "root",
-        "mode": "0755",
-        "children": {
-          "{{username}}": {
+          },
+          "Program Files (x86)": {
             "type": "directory",
-            "owner": "{{username}}",
-            "group": "{{username}}",
-            "mode": "0755",
+            "owner": "SYSTEM",
+            "children": {}
+          },
+          "ProgramData": {
+            "type": "directory",
+            "owner": "SYSTEM",
+            "hidden": true,
             "children": {
-              ".bashrc": { "type": "file", "owner": "{{username}}", "group": "{{username}}", "mode": "0644", "content": "# ~/.bashrc\nexport PATH=$PATH:/usr/local/bin\nalias ll=\"ls -la\"\nalias grep=\"grep --color=auto\"\n" },
-              ".profile": { "type": "file", "owner": "{{username}}", "group": "{{username}}", "mode": "0644", "content": "# ~/.profile\nif [ -f ~/.bashrc ]; then\n  . ~/.bashrc\nfi\n" },
-              ".bash_history": { "type": "file", "owner": "{{username}}", "group": "{{username}}", "mode": "0600", "content": "sudo apt update\nls -la\ncd /var/log\ntail -n 50 auth.log\n" },
-              ".ssh": {
+              "Microsoft": {
                 "type": "directory",
-                "owner": "{{username}}",
-                "group": "{{username}}",
-                "mode": "0700",
+                "owner": "SYSTEM",
                 "children": {
-                  "authorized_keys": { "type": "file", "owner": "{{username}}", "group": "{{username}}", "mode": "0600", "content": "" },
-                  "known_hosts": { "type": "file", "owner": "{{username}}", "group": "{{username}}", "mode": "0600", "content": "github.com ssh-ed25519 AAAA...\n" }
-                }
-              },
-              "Desktop": { "type": "directory", "owner": "{{username}}", "group": "{{username}}", "mode": "0755", "children": {} },
-              "Documents": {
-                "type": "directory",
-                "owner": "{{username}}",
-                "group": "{{username}}",
-                "mode": "0755",
-                "children": {
-                  "todo.txt": { "type": "file", "owner": "{{username}}", "group": "{{username}}", "mode": "0644", "content": "- review firewall rules\n- rotate secrets\n- patch nginx CVEs\n" },
-                  "credentials.csv": { "type": "file", "owner": "{{username}}", "group": "{{username}}", "mode": "0600", "content": "service,username,password\njira,admin,********\nvpn,ops,********\n" }
-                }
-              },
-              "Downloads": {
-                "type": "directory",
-                "owner": "{{username}}",
-                "group": "{{username}}",
-                "mode": "0755",
-                "children": {
-                  "agent.tar.gz": { "type": "file", "owner": "{{username}}", "group": "{{username}}", "mode": "0644", "content": "[binary tar archive]\n" }
-                }
-              },
-              "projects": {
-                "type": "directory",
-                "owner": "{{username}}",
-                "group": "{{username}}",
-                "mode": "0755",
-                "children": {
-                  "backend": {
+                  "Windows": {
                     "type": "directory",
-                    "owner": "{{username}}",
-                    "group": "{{username}}",
-                    "mode": "0755",
+                    "owner": "SYSTEM",
                     "children": {
-                      "README.md": { "type": "file", "owner": "{{username}}", "group": "{{username}}", "mode": "0644", "content": "# Backend Service\nInternal API service.\n" },
-                      ".env": { "type": "file", "owner": "{{username}}", "group": "{{username}}", "mode": "0600", "content": "DB_HOST=127.0.0.1\nDB_USER=app\nDB_PASSWORD=********\n" }
+                      "Start Menu": {
+                        "type": "directory",
+                        "owner": "SYSTEM",
+                        "children": {
+                          "Programs": {
+                            "type": "directory",
+                            "owner": "SYSTEM",
+                            "children": {}
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "Users": {
+            "type": "directory",
+            "owner": "SYSTEM",
+            "children": {
+              "Public": {
+                "type": "directory",
+                "owner": "SYSTEM",
+                "children": {
+                  "Desktop": {
+                    "type": "directory",
+                    "owner": "SYSTEM",
+                    "children": {}
+                  },
+                  "Documents": {
+                    "type": "directory",
+                    "owner": "SYSTEM",
+                    "children": {
+                      "readme.txt": {
+                        "type": "file",
+                        "owner": "SYSTEM",
+                        "content": "Public share for common documents.\n"
+                      }
                     }
                   }
                 }
               },
-              "readme.txt": { "type": "file", "owner": "{{username}}", "group": "{{username}}", "mode": "0644", "content": "Internal server notes:\n- update package mirrors weekly\n- rotate logs daily\n- backup user data to /var/backups\n" }
-            }
-          }
-        }
-      },
-      "lib": { "type": "directory", "owner": "root", "group": "root", "mode": "0755", "children": {} },
-      "lib64": { "type": "directory", "owner": "root", "group": "root", "mode": "0755", "children": {} },
-      "media": { "type": "directory", "owner": "root", "group": "root", "mode": "0755", "children": {} },
-      "mnt": { "type": "directory", "owner": "root", "group": "root", "mode": "0755", "children": {} },
-      "opt": {
-        "type": "directory",
-        "owner": "root",
-        "group": "root",
-        "mode": "0755",
-        "children": {
-          "monitor-agent": {
-            "type": "directory",
-            "owner": "root",
-            "group": "root",
-            "mode": "0755",
-            "children": {
-              "agent.conf": { "type": "file", "owner": "root", "group": "root", "mode": "0644", "content": "endpoint=https://monitoring.internal\ninterval=30\n" }
-            }
-          }
-        }
-      },
-      "proc": {
-        "type": "directory",
-        "owner": "root",
-        "group": "root",
-        "mode": "0555",
-        "children": {
-          "cpuinfo": { "type": "file", "owner": "root", "group": "root", "mode": "0444", "content": "processor\t: 0\nmodel name\t: Intel(R) Xeon(R)\n" },
-          "meminfo": { "type": "file", "owner": "root", "group": "root", "mode": "0444", "content": "MemTotal:        8048576 kB\nMemFree:         3184128 kB\n" }
-        }
-      },
-      "root": {
-        "type": "directory",
-        "owner": "root",
-        "group": "root",
-        "mode": "0700",
-        "children": {
-          ".bash_history": { "type": "file", "owner": "root", "group": "root", "mode": "0600", "content": "journalctl -xe\nsystemctl restart ssh\n" }
-        }
-      },
-      "run": { "type": "directory", "owner": "root", "group": "root", "mode": "0755", "children": {} },
-      "sbin": { "type": "directory", "owner": "root", "group": "root", "mode": "0755", "children": {} },
-      "srv": {
-        "type": "directory",
-        "owner": "root",
-        "group": "root",
-        "mode": "0755",
-        "children": {
-          "ftp": { "type": "directory", "owner": "root", "group": "root", "mode": "0755", "children": {} }
-        }
-      },
-      "tmp": { "type": "directory", "owner": "root", "group": "root", "mode": "1777", "children": {} },
-      "usr": {
-        "type": "directory",
-        "owner": "root",
-        "group": "root",
-        "mode": "0755",
-        "children": {
-          "bin": {
-            "type": "directory",
-            "owner": "root",
-            "group": "root",
-            "mode": "0755",
-            "children": {
-              "python3": { "type": "file", "owner": "root", "group": "root", "mode": "0755", "content": "ELF binary\n" },
-              "node": { "type": "file", "owner": "root", "group": "root", "mode": "0755", "content": "ELF binary\n" },
-              "docker": { "type": "file", "owner": "root", "group": "root", "mode": "0755", "content": "ELF binary\n" }
-            }
-          },
-          "lib": { "type": "directory", "owner": "root", "group": "root", "mode": "0755", "children": {} },
-          "local": {
-            "type": "directory",
-            "owner": "root",
-            "group": "root",
-            "mode": "0755",
-            "children": {
-              "bin": { "type": "directory", "owner": "root", "group": "root", "mode": "0755", "children": {} },
-              "share": { "type": "directory", "owner": "root", "group": "root", "mode": "0755", "children": {} }
-            }
-          },
-          "share": { "type": "directory", "owner": "root", "group": "root", "mode": "0755", "children": {} }
-        }
-      },
-      "var": {
-        "type": "directory",
-        "owner": "root",
-        "group": "root",
-        "mode": "0755",
-        "children": {
-          "backups": { "type": "directory", "owner": "root", "group": "root", "mode": "0750", "children": {} },
-          "cache": { "type": "directory", "owner": "root", "group": "root", "mode": "0755", "children": {} },
-          "lib": {
-            "type": "directory",
-            "owner": "root",
-            "group": "root",
-            "mode": "0755",
-            "children": {
-              "dpkg": {
+              "{{username}}": {
                 "type": "directory",
-                "owner": "root",
-                "group": "root",
-                "mode": "0755",
+                "owner": "{{username}}",
                 "children": {
-                  "status": { "type": "file", "owner": "root", "group": "root", "mode": "0644", "content": "Package: openssh-server\nStatus: install ok installed\n\nPackage: nginx\nStatus: install ok installed\n" }
+                  "AppData": {
+                    "type": "directory",
+                    "owner": "{{username}}",
+                    "hidden": true,
+                    "children": {
+                      "Local": {
+                        "type": "directory",
+                        "owner": "{{username}}",
+                        "children": {
+                          "Temp": {
+                            "type": "directory",
+                            "owner": "{{username}}",
+                            "children": {}
+                          }
+                        }
+                      },
+                      "Roaming": {
+                        "type": "directory",
+                        "owner": "{{username}}",
+                        "children": {
+                          "Microsoft": {
+                            "type": "directory",
+                            "owner": "{{username}}",
+                            "children": {
+                              "Windows": {
+                                "type": "directory",
+                                "owner": "{{username}}",
+                                "children": {
+                                  "PowerShell": {
+                                    "type": "directory",
+                                    "owner": "{{username}}",
+                                    "children": {
+                                      "PSReadLine": {
+                                        "type": "directory",
+                                        "owner": "{{username}}",
+                                        "children": {
+                                          "ConsoleHost_history.txt": {
+                                            "type": "file",
+                                            "owner": "{{username}}",
+                                            "content": "whoami\r\nipconfig /all\r\ndir C:\\Users\\{{username}}\\Documents\r\n"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "Desktop": {
+                    "type": "directory",
+                    "owner": "{{username}}",
+                    "children": {
+                      "Server Manager.lnk": {
+                        "type": "file",
+                        "owner": "{{username}}",
+                        "content": "Shortcut\n"
+                      },
+                      "Windows PowerShell.lnk": {
+                        "type": "file",
+                        "owner": "{{username}}",
+                        "content": "Shortcut\n"
+                      }
+                    }
+                  },
+                  "Documents": {
+                    "type": "directory",
+                    "owner": "{{username}}",
+                    "children": {
+                      "Admin-Checklist.txt": {
+                        "type": "file",
+                        "owner": "{{username}}",
+                        "content": "- review scheduled tasks\n- verify backups\n- patch IIS and OpenSSH\n"
+                      },
+                      "inventory.csv": {
+                        "type": "file",
+                        "owner": "{{username}}",
+                        "content": "hostname,role,ip\nWIN-SRV2022,web,192.168.56.23\nWIN-APP01,app,192.168.56.41\n"
+                      },
+                      "notes.txt": {
+                        "type": "file",
+                        "owner": "{{username}}",
+                        "content": "Do not expose RDP directly to the internet.\n"
+                      }
+                    }
+                  },
+                  "Downloads": {
+                    "type": "directory",
+                    "owner": "{{username}}",
+                    "children": {
+                      "Procmon64.exe": {
+                        "type": "file",
+                        "owner": "{{username}}",
+                        "content": "MZ binary\n"
+                      },
+                      "Sysmon.zip": {
+                        "type": "file",
+                        "owner": "{{username}}",
+                        "content": "PK archive\n"
+                      }
+                    }
+                  },
+                  "Pictures": {
+                    "type": "directory",
+                    "owner": "{{username}}",
+                    "children": {}
+                  },
+                  ".ssh": {
+                    "type": "directory",
+                    "owner": "{{username}}",
+                    "hidden": true,
+                    "children": {
+                      "known_hosts": {
+                        "type": "file",
+                        "owner": "{{username}}",
+                        "content": "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA...\n"
+                      }
+                    }
+                  },
+                  "NTUSER.DAT": {
+                    "type": "file",
+                    "owner": "{{username}}",
+                    "hidden": true,
+                    "system": true,
+                    "readonly": true,
+                    "content": "REGISTRY HIVE\n"
+                  },
+                  "ntuser.ini": {
+                    "type": "file",
+                    "owner": "{{username}}",
+                    "hidden": true,
+                    "system": true,
+                    "readonly": true,
+                    "content": "[General]\r\nLastProfileLoadTime=133589918540000000\r\n"
+                  }
+                }
+              }
+            }
+          },
+          "Windows": {
+            "type": "directory",
+            "owner": "SYSTEM",
+            "system": true,
+            "children": {
+              "System32": {
+                "type": "directory",
+                "owner": "SYSTEM",
+                "system": true,
+                "children": {
+                  "cmd.exe": {
+                    "type": "file",
+                    "owner": "SYSTEM",
+                    "readonly": true,
+                    "content": "MZ binary\n"
+                  },
+                  "hostname.exe": {
+                    "type": "file",
+                    "owner": "SYSTEM",
+                    "readonly": true,
+                    "content": "MZ binary\n"
+                  },
+                  "ipconfig.exe": {
+                    "type": "file",
+                    "owner": "SYSTEM",
+                    "readonly": true,
+                    "content": "MZ binary\n"
+                  },
+                  "netstat.exe": {
+                    "type": "file",
+                    "owner": "SYSTEM",
+                    "readonly": true,
+                    "content": "MZ binary\n"
+                  },
+                  "nslookup.exe": {
+                    "type": "file",
+                    "owner": "SYSTEM",
+                    "readonly": true,
+                    "content": "MZ binary\n"
+                  },
+                  "PING.EXE": {
+                    "type": "file",
+                    "owner": "SYSTEM",
+                    "readonly": true,
+                    "content": "MZ binary\n"
+                  },
+                  "tasklist.exe": {
+                    "type": "file",
+                    "owner": "SYSTEM",
+                    "readonly": true,
+                    "content": "MZ binary\n"
+                  },
+                  "whoami.exe": {
+                    "type": "file",
+                    "owner": "SYSTEM",
+                    "readonly": true,
+                    "content": "MZ binary\n"
+                  },
+                  "OpenSSH": {
+                    "type": "directory",
+                    "owner": "SYSTEM",
+                    "children": {
+                      "scp.exe": {
+                        "type": "file",
+                        "owner": "SYSTEM",
+                        "readonly": true,
+                        "content": "MZ binary\n"
+                      },
+                      "ssh.exe": {
+                        "type": "file",
+                        "owner": "SYSTEM",
+                        "readonly": true,
+                        "content": "MZ binary\n"
+                      },
+                      "sshd.exe": {
+                        "type": "file",
+                        "owner": "SYSTEM",
+                        "readonly": true,
+                        "content": "MZ binary\n"
+                      },
+                      "sshd_config": {
+                        "type": "file",
+                        "owner": "SYSTEM",
+                        "content": "Port 22\nPasswordAuthentication yes\nSubsystem sftp sftp-server.exe\n"
+                      }
+                    }
+                  },
+                  "WindowsPowerShell": {
+                    "type": "directory",
+                    "owner": "SYSTEM",
+                    "children": {
+                      "v1.0": {
+                        "type": "directory",
+                        "owner": "SYSTEM",
+                        "children": {
+                          "powershell.exe": {
+                            "type": "file",
+                            "owner": "SYSTEM",
+                            "readonly": true,
+                            "content": "MZ binary\n"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "drivers": {
+                    "type": "directory",
+                    "owner": "SYSTEM",
+                    "children": {
+                      "etc": {
+                        "type": "directory",
+                        "owner": "SYSTEM",
+                        "children": {
+                          "hosts": {
+                            "type": "file",
+                            "owner": "SYSTEM",
+                            "content": "127.0.0.1 localhost\r\n192.168.56.23 WIN-SRV2022\r\n"
+                          },
+                          "services": {
+                            "type": "file",
+                            "owner": "SYSTEM",
+                            "content": "ssh 22/tcp # OpenSSH\r\nhttp 80/tcp # World Wide Web HTTP\r\nhttps 443/tcp # HTTP over TLS/SSL\r\n"
+                          }
+                        }
+                      }
+                    }
+                  }
                 }
               },
-              "docker": { "type": "directory", "owner": "root", "group": "root", "mode": "0711", "children": {} }
-            }
-          },
-          "log": {
-            "type": "directory",
-            "owner": "root",
-            "group": "adm",
-            "mode": "0755",
-            "children": {
-              "auth.log": { "type": "file", "owner": "root", "group": "adm", "mode": "0640", "content": "Feb 10 03:11:50 honeypot sshd[312]: Server listening on 0.0.0.0 port 22.\nFeb 10 03:15:12 honeypot sshd[481]: Failed password for invalid user admin from 185.216.35.14 port 53122 ssh2\nFeb 10 03:15:17 honeypot sshd[481]: Failed password for invalid user admin from 185.216.35.14 port 53122 ssh2\n" },
-              "syslog": { "type": "file", "owner": "root", "group": "adm", "mode": "0640", "content": "Feb 10 03:10:12 honeypot systemd[1]: Started Daily apt download activities.\nFeb 10 03:11:50 honeypot sshd[312]: Server listening on 0.0.0.0 port 22.\n" },
-              "kern.log": { "type": "file", "owner": "root", "group": "adm", "mode": "0640", "content": "Feb 10 03:09:50 honeypot kernel: [0.000000] Linux version 5.15.0-91-generic\n" },
-              "dpkg.log": { "type": "file", "owner": "root", "group": "root", "mode": "0644", "content": "2026-02-08 11:23:14 install nginx:amd64 <none> 1.18.0-6ubuntu14.4\n" }
-            }
-          },
-          "mail": { "type": "directory", "owner": "root", "group": "mail", "mode": "0775", "children": {} },
-          "spool": { "type": "directory", "owner": "root", "group": "root", "mode": "0755", "children": {} },
-          "tmp": { "type": "directory", "owner": "root", "group": "root", "mode": "1777", "children": {} },
-          "www": {
-            "type": "directory",
-            "owner": "root",
-            "group": "root",
-            "mode": "0755",
-            "children": {
-              "html": {
+              "Temp": {
                 "type": "directory",
-                "owner": "www-data",
-                "group": "www-data",
-                "mode": "0755",
+                "owner": "SYSTEM",
+                "children": {}
+              },
+              "Logs": {
+                "type": "directory",
+                "owner": "SYSTEM",
                 "children": {
-                  "index.html": { "type": "file", "owner": "www-data", "group": "www-data", "mode": "0644", "content": "<html><body><h1>It works</h1></body></html>\n" }
+                  "DISM": {
+                    "type": "directory",
+                    "owner": "SYSTEM",
+                    "children": {
+                      "dism.log": {
+                        "type": "file",
+                        "owner": "SYSTEM",
+                        "content": "DISM Package Manager processed command line: /Online /Cleanup-Image /ScanHealth\r\n"
+                      }
+                    }
+                  }
+                }
+              },
+              "win.ini": {
+                "type": "file",
+                "owner": "SYSTEM",
+                "content": "[fonts]\r\n[extensions]\r\n[mci extensions]\r\n"
+              }
+            }
+          },
+          "inetpub": {
+            "type": "directory",
+            "owner": "SYSTEM",
+            "children": {
+              "wwwroot": {
+                "type": "directory",
+                "owner": "SYSTEM",
+                "children": {
+                  "iisstart.htm": {
+                    "type": "file",
+                    "owner": "SYSTEM",
+                    "content": "<html><body><h1>IIS Windows Server</h1></body></html>\n"
+                  },
+                  "web.config": {
+                    "type": "file",
+                    "owner": "SYSTEM",
+                    "content": "<configuration><system.webServer></system.webServer></configuration>\n"
+                  }
+                }
+              }
+            }
+          },
+          "Temp": {
+            "type": "directory",
+            "owner": "SYSTEM",
+            "children": {}
+          }
+        }
+      },
+      "D": {
+        "type": "directory",
+        "owner": "SYSTEM",
+        "label": "Data",
+        "serial": "7E2D-11F0",
+        "totalBytes": 536870912000,
+        "children": {
+          "Backups": {
+            "type": "directory",
+            "owner": "SYSTEM",
+            "children": {
+              "daily": {
+                "type": "directory",
+                "owner": "SYSTEM",
+                "children": {
+                  "web-20260412.zip": {
+                    "type": "file",
+                    "owner": "SYSTEM",
+                    "content": "PK archive\n"
+                  }
+                }
+              }
+            }
+          },
+          "Installers": {
+            "type": "directory",
+            "owner": "SYSTEM",
+            "children": {
+              "VMware-tools.exe": {
+                "type": "file",
+                "owner": "SYSTEM",
+                "content": "MZ binary\n"
+              },
+              "Sysmon.zip": {
+                "type": "file",
+                "owner": "SYSTEM",
+                "content": "PK archive\n"
+              }
+            }
+          },
+          "Shares": {
+            "type": "directory",
+            "owner": "SYSTEM",
+            "children": {
+              "Finance": {
+                "type": "directory",
+                "owner": "SYSTEM",
+                "children": {
+                  "budget-2026.xlsx": {
+                    "type": "file",
+                    "owner": "SYSTEM",
+                    "content": "Office document\n"
+                  }
+                }
+              },
+              "IT": {
+                "type": "directory",
+                "owner": "SYSTEM",
+                "children": {
+                  "server-list.csv": {
+                    "type": "file",
+                    "owner": "SYSTEM",
+                    "content": "hostname,role,ip\nWIN-SRV2022,web,192.168.56.23\nWIN-DB01,db,192.168.56.52\n"
+                  },
+                  "todo.txt": {
+                    "type": "file",
+                    "owner": "SYSTEM",
+                    "content": "rotate certificates\nverify scheduled backups\n"
+                  }
                 }
               }
             }

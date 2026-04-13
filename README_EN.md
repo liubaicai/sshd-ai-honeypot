@@ -258,28 +258,28 @@ logs/
 <details>
 <summary><b>Basic Utilities</b> (click to expand)</summary>
 
-`whoami` `id` `hostname` `date` `uptime` `uname` `echo` `printf` `history` `env` `groups` `which`
+`ver` `hostname` `whoami` `date` `time` `echo` `set` `where` `vol` `help` `cls`
 
 </details>
 
 <details>
 <summary><b>Filesystem</b> (click to expand)</summary>
 
-`pwd` `ls` `ll` `cd` `cat` `touch` `mkdir` `rm` `cp` `mv` `find` `head` `tail` `wc` `grep` `chmod` `chown`
+`cd` `dir` `type` `copy` `move` `del` `erase` `mkdir` `md` `rmdir` `rd` `ren` `rename` `tree` `more` `findstr` `sort` `attrib`
 
 </details>
 
 <details>
 <summary><b>Networking & System</b> (click to expand)</summary>
 
-`ps` `top` `netstat` `ss` `ifconfig` `ip` `route` `ping` `nslookup` `dig` `traceroute` `df` `free` `mount` `dmesg` `iptables` `ufw` `who` `w` `last` `lsb_release` `lsblk` `lscpu` `hostnamectl` `timedatectl`
+`systeminfo` `tasklist` `taskkill` `ipconfig` `netstat` `route` `arp` `ping` `nslookup` `tracert` `query` `qwinsta` `quser` `driverquery` `wmic` `reg` `wevtutil` `fsutil` `vssadmin`
 
 </details>
 
 <details>
 <summary><b>Services & Advanced Tools</b> (click to expand)</summary>
 
-`crontab` `journalctl` `service` `systemctl` `lsof` `ssh-keygen` `scp` `rsync` `nc` `netcat` `nmap` `nohup` `at` `atq` `useradd` `adduser` `usermod` `chattr` `docker` `docker-compose` `kubectl` `python` `python3` `node` `npm` `git` `sudo` `su` `passwd` `wget` `curl` `ssh` `apt`
+`net user` `net localgroup` `net share` `net use` `net accounts` `sc` `schtasks` `powershell` `cmd /c` `curl` `certutil` `icacls` `ssh` `scp` `python` `node` `npm` `git`
 
 </details>
 
@@ -288,9 +288,9 @@ Commands not in the built-in list are automatically forwarded to AI for response
 ### Virtual Filesystem
 
 - Each SSH session has a **completely isolated** directory tree — attacker actions are invisible to each other
-- Simulates a standard Linux directory structure (`/bin` `/boot` `/dev` `/etc` `/home` `/proc` `/usr` `/var` etc.)
-- Supports common flags: `ls -la` / `mkdir -p` / `rm -rf` / `cp -r`
-- Template file `vfs.template.json` supports placeholders: `{{username}}` `{{home}}` `{{hostname}}`
+- Simulates a Windows Server 2022 directory layout (`C:\Windows` `C:\Users` `C:\Program Files` `C:\inetpub` `D:\Shares` and more)
+- Supports Windows drive letters, path semantics, and directory listings in `dir` / `tree` / `attrib` style
+- Template file `vfs.template.json` supports placeholders: `{{username}}` `{{computername}}` `{{userprofile}}` `{{domain}}` `{{systemroot}}`
 
 ---
 
@@ -299,7 +299,7 @@ Commands not in the built-in list are automatically forwarded to AI for response
 `src/ai-service.js` has a built-in "terminal output constraint" system prompt designed to make the AI respond in a way that serves the honeypot's purpose:
 
 - ✅ Return terminal output only — no explanations or Markdown
-- ✅ Use Linux-style error messages and output formatting
+- ✅ Use Windows Server 2022 style error messages, drive paths, and command output formatting
 - ✅ Never reveal the "honeypot / simulation / AI" identity
 - ✅ Generate responses with awareness of current directory, path, and directory contents
 - ✅ Maintain conversation history across turns for session coherence

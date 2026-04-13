@@ -2,7 +2,7 @@
 
 # 🍯 SSH AI Honeypot
 
-**一个由 AI 驱动的高交互 SSH 蜜罐，用于捕获与分析真实攻击行为**
+**一个由 AI 驱动的高交互 SSH 蜜罐，默认仿真 Windows Server 2022 命令行环境，用于捕获与分析真实攻击行为**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Node.js](https://img.shields.io/badge/Node.js-≥18-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
@@ -24,6 +24,7 @@
 |------|------|
 | 🤖 **AI 驱动响应** | 接入 OpenAI / 任意兼容接口，对未知命令生成逼真的终端输出 |
 | 🐚 **真实 SSH 交互** | 基于 `ssh2` 实现完整 SSH 协议，支持 shell / exec / sftp / scp |
+| 🪟 **Windows Server 2022 仿真** | 默认提供 `cmd.exe` 风格 prompt、盘符路径、系统信息与常见 Windows 命令输出 |
 | 🗂️ **会话隔离文件系统** | 每个 SSH 会话拥有独立虚拟目录树，攻击者之间完全隔离 |
 | 📋 **结构化日志** | 全量 JSON 事件日志 + 单会话时间线，开箱即用 |
 | 🔄 **自动降级** | AI 不可用时无缝切换为本地命令模拟，交互不中断 |
@@ -116,6 +117,15 @@ pnpm dev
 ```bash
 ssh test@127.0.0.1 -p 22
 # 任意用户名 / 密码均可登录（蜜罐模式）
+```
+
+示例登录横幅：
+
+```text
+Microsoft Windows [Version 10.0.20348.2402]
+(c) Microsoft Corporation. All rights reserved.
+
+C:\Users\test>
 ```
 
 ### 单文件打包部署（可选）
@@ -258,28 +268,28 @@ logs/
 <details>
 <summary><b>基础工具</b>（点击展开）</summary>
 
-`whoami` `id` `hostname` `date` `uptime` `uname` `echo` `printf` `history` `env` `groups` `which`
+`ver` `hostname` `whoami` `date` `time` `echo` `set` `where` `vol` `help` `cls`
 
 </details>
 
 <details>
 <summary><b>文件系统</b>（点击展开）</summary>
 
-`pwd` `ls` `ll` `cd` `cat` `touch` `mkdir` `rm` `cp` `mv` `find` `head` `tail` `wc` `grep` `chmod` `chown`
+`cd` `dir` `type` `copy` `move` `del` `erase` `mkdir` `md` `rmdir` `rd` `ren` `rename` `tree` `more` `findstr` `sort` `attrib`
 
 </details>
 
 <details>
 <summary><b>网络 & 系统</b>（点击展开）</summary>
 
-`ps` `top` `netstat` `ss` `ifconfig` `ip` `route` `ping` `nslookup` `dig` `traceroute` `df` `free` `mount` `dmesg` `iptables` `ufw` `who` `w` `last` `lsb_release` `lsblk` `lscpu` `hostnamectl` `timedatectl`
+`systeminfo` `tasklist` `taskkill` `ipconfig` `netstat` `route` `arp` `ping` `nslookup` `tracert` `query` `qwinsta` `quser` `driverquery` `wmic` `reg` `wevtutil` `fsutil` `vssadmin`
 
 </details>
 
 <details>
 <summary><b>服务 & 高级工具</b>（点击展开）</summary>
 
-`crontab` `journalctl` `service` `systemctl` `lsof` `ssh-keygen` `scp` `rsync` `nc` `netcat` `nmap` `nohup` `at` `atq` `useradd` `adduser` `usermod` `chattr` `docker` `docker-compose` `kubectl` `python` `python3` `node` `npm` `git` `sudo` `su` `passwd` `wget` `curl` `ssh` `apt`
+`net user` `net localgroup` `net share` `net use` `net accounts` `sc` `schtasks` `powershell` `cmd /c` `curl` `certutil` `icacls` `ssh` `scp` `python` `node` `npm` `git`
 
 </details>
 
@@ -288,9 +298,9 @@ logs/
 ### 虚拟文件系统
 
 - 每个 SSH 会话拥有**完全独立**的目录树，攻击者操作互不可见
-- 默认模拟标准 Linux 目录结构（`/bin` `/boot` `/dev` `/etc` `/home` `/proc` `/usr` `/var` 等）
-- 支持 `ls -la` / `mkdir -p` / `rm -rf` / `cp -r` 等常见标志
-- 模板文件 `vfs.template.json` 支持占位符：`{{username}}` `{{home}}` `{{hostname}}`
+- 默认模拟 Windows Server 2022 目录结构（`C:\Windows` `C:\Users` `C:\Program Files` `C:\inetpub` `D:\Shares` 等）
+- 支持常见 Windows 路径与盘符语义，并以 `dir` / `tree` / `attrib` 等格式展示文件系统信息
+- 模板文件 `vfs.template.json` 支持占位符：`{{username}}` `{{computername}}` `{{userprofile}}` `{{domain}}` `{{systemroot}}`
 
 ---
 
@@ -299,7 +309,7 @@ logs/
 `src/ai-service.js` 内置了终端输出约束提示词，让 AI 以符合蜜罐目的的方式响应：
 
 - ✅ 仅返回终端输出，不附加解释或 Markdown
-- ✅ 保持 Linux 风格错误信息和输出格式
+- ✅ 保持 Windows Server 2022 风格错误信息、盘符路径和命令输出格式
 - ✅ 不泄露「蜜罐 / 模拟 / AI」身份
 - ✅ 结合当前目录、路径和目录内容上下文生成响应
 - ✅ 保留历史对话轮次，维持会话连贯性

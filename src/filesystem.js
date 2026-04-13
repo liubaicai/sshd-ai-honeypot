@@ -2,6 +2,13 @@ const fs = require('fs');
 const path = require('path');
 
 const DEFAULT_TEMPLATE = require('../vfs.template.json');
+const {
+    WINDOWS_PROFILE,
+    normalizeWindowsUsername,
+    resolveWindowsAccountName,
+    getUserProfilePath,
+    getDriveMetadata
+} = require('./windows-profile');
 
 function now() {
     return Date.now();
@@ -14,32 +21,27 @@ function deepClone(value) {
 function wildcardToRegExp(pattern) {
     const escaped = String(pattern || '*').replace(/[.+^${}()|[\]\\]/g, '\\$&');
     const wildcard = escaped.replace(/\*/g, '.*').replace(/\?/g, '.');
-    return new RegExp(`^${wildcard}$`);
+    return new RegExp(`^${wildcard}$`, 'i');
 }
 
-function permissionTriplet(digit) {
-    const value = Number(digit) || 0;
-    return [
-        value & 4 ? 'r' : '-',
-        value & 2 ? 'w' : '-',
-        value & 1 ? 'x' : '-'
-    ].join('');
+function compareNames(a, b) {
+    return String(a).localeCompare(String(b), undefined, { sensitivity: 'base' });
 }
 
-function formatPermissions(node) {
-    const mode = String(node.mode || (node.type === 'directory' ? '0755' : '0644')).slice(-3);
-    const typeChar = node.type === 'directory' ? 'd' : '-';
-    return `${typeChar}${mode.split('').map(permissionTriplet).join('')}`;
-}
-
-function formatTimestamp(ts) {
+function formatDirTimestamp(ts) {
     const date = new Date(ts || now());
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const month = months[date.getMonth()];
-    const day = String(date.getDate()).padStart(2, ' ');
-    const hh = String(date.getHours()).padStart(2, '0');
-    const mm = String(date.getMinutes()).padStart(2, '0');
-    return `${month} ${day} ${hh}:${mm}`;
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const year = String(date.getFullYear()).padStart(4, '0');
+    const rawHours = date.getHours();
+    const hours12 = rawHours % 12 || 12;
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    const meridiem = rawHours >= 12 ? 'PM' : 'AM';
+    return `${month}/${day}/${year}  ${String(hours12).padStart(2, ' ')}:${minutes} ${meridiem}`;
+}
+
+function formatNumber(value) {
+    return Number(value || 0).toLocaleString('en-US');
 }
 
 class VirtualFileSystem {
@@ -49,11 +51,6 @@ class VirtualFileSystem {
         this.sessions = new Map();
         this.templateFile = this.config.templateFile || './vfs.template.json';
         this.baseTemplate = this.loadTemplate();
-    }
-
-    normalizeUsername(username) {
-        const safe = String(username || 'user').replace(/[^a-zA-Z0-9._-]/g, '');
-        return safe || 'user';
     }
 
     logInfo(message, meta = {}) {
@@ -97,11 +94,8 @@ class VirtualFileSystem {
     }
 
     sanitizeNode(node, isRoot = false) {
-        const fallback = isRoot ? 'directory' : 'file';
-        const type = node && (node.type === 'directory' || node.type === 'file') ? node.type : fallback;
-        const owner = String(node?.owner || (type === 'directory' ? 'root' : 'user'));
-        const group = String(node?.group || owner);
-        const mode = String(node?.mode || (type === 'directory' ? '0755' : '0644'));
+        const fallbackType = isRoot ? 'directory' : 'file';
+        const type = node && (node.type === 'directory' || node.type === 'file') ? node.type : fallbackType;
 
         if (type === 'directory') {
             const children = {};
@@ -109,93 +103,88 @@ class VirtualFileSystem {
             for (const [name, childNode] of Object.entries(rawChildren)) {
                 children[name] = this.sanitizeNode(childNode, false);
             }
-            return { type: 'directory', owner, group, mode, mtime: now(), children };
+            return {
+                type: 'directory',
+                owner: String(node?.owner || 'SYSTEM'),
+                mode: String(node?.mode || '0755'),
+                hidden: Boolean(node?.hidden),
+                system: Boolean(node?.system),
+                readonly: Boolean(node?.readonly),
+                archive: node?.archive !== false,
+                label: String(node?.label || ''),
+                serial: String(node?.serial || ''),
+                totalBytes: Number(node?.totalBytes || 0),
+                mtime: now(),
+                children
+            };
         }
 
         return {
             type: 'file',
-            owner,
-            group,
-            mode,
+            owner: String(node?.owner || WINDOWS_PROFILE.defaultUser),
+            mode: String(node?.mode || '0644'),
+            hidden: Boolean(node?.hidden),
+            system: Boolean(node?.system),
+            readonly: Boolean(node?.readonly),
+            archive: node?.archive !== false,
             mtime: now(),
             content: String(node?.content || '')
         };
     }
 
     buildFallbackTemplate() {
+        const driveC = getDriveMetadata('C');
         return {
             type: 'directory',
-            owner: 'root',
-            group: 'root',
-            mode: '0755',
-            mtime: now(),
+            owner: 'SYSTEM',
             children: {
-                home: {
+                C: {
                     type: 'directory',
-                    owner: 'root',
-                    group: 'root',
-                    mode: '0755',
-                    mtime: now(),
+                    owner: 'SYSTEM',
+                    label: driveC.label,
+                    serial: driveC.serial,
+                    totalBytes: driveC.totalBytes,
                     children: {
-                        '{{username}}': {
+                        Users: {
                             type: 'directory',
-                            owner: '{{username}}',
-                            group: '{{username}}',
-                            mode: '0755',
-                            mtime: now(),
+                            owner: 'SYSTEM',
                             children: {
-                                '.bashrc': {
-                                    type: 'file',
+                                '{{username}}': {
+                                    type: 'directory',
                                     owner: '{{username}}',
-                                    group: '{{username}}',
-                                    mode: '0644',
-                                    mtime: now(),
-                                    content: '# ~/.bashrc\nalias ll="ls -la"\n'
-                                },
-                                'readme.txt': {
-                                    type: 'file',
-                                    owner: '{{username}}',
-                                    group: '{{username}}',
-                                    mode: '0644',
-                                    mtime: now(),
-                                    content: 'Welcome {{username}}\n'
+                                    children: {
+                                        Desktop: { type: 'directory', owner: '{{username}}', children: {} },
+                                        Documents: {
+                                            type: 'directory',
+                                            owner: '{{username}}',
+                                            children: {
+                                                'notes.txt': {
+                                                    type: 'file',
+                                                    owner: '{{username}}',
+                                                    content: 'Windows Server 2022 administrative notes\n'
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        Windows: {
+                            type: 'directory',
+                            owner: 'SYSTEM',
+                            system: true,
+                            children: {
+                                System32: {
+                                    type: 'directory',
+                                    owner: 'SYSTEM',
+                                    system: true,
+                                    children: {
+                                        'cmd.exe': { type: 'file', owner: 'SYSTEM', readonly: true, content: 'MZ binary\n' }
+                                    }
                                 }
                             }
                         }
                     }
-                },
-                etc: {
-                    type: 'directory',
-                    owner: 'root',
-                    group: 'root',
-                    mode: '0755',
-                    mtime: now(),
-                    children: {
-                        passwd: {
-                            type: 'file',
-                            owner: 'root',
-                            group: 'root',
-                            mode: '0644',
-                            mtime: now(),
-                            content: 'root:x:0:0:root:/root:/bin/bash\n{{username}}:x:1000:1000:User:/home/{{username}}:/bin/bash\n'
-                        }
-                    }
-                },
-                var: {
-                    type: 'directory',
-                    owner: 'root',
-                    group: 'root',
-                    mode: '0755',
-                    mtime: now(),
-                    children: { log: { type: 'directory', owner: 'root', group: 'root', mode: '0755', mtime: now(), children: {} } }
-                },
-                tmp: {
-                    type: 'directory',
-                    owner: 'root',
-                    group: 'root',
-                    mode: '1777',
-                    mtime: now(),
-                    children: {}
                 }
             }
         };
@@ -212,8 +201,9 @@ class VirtualFileSystem {
     renderNode(node, variables) {
         const rendered = deepClone(node);
         rendered.owner = this.replaceTemplateTokens(rendered.owner, variables);
-        rendered.group = this.replaceTemplateTokens(rendered.group, variables);
         rendered.mode = this.replaceTemplateTokens(rendered.mode, variables);
+        rendered.label = this.replaceTemplateTokens(rendered.label, variables);
+        rendered.serial = this.replaceTemplateTokens(rendered.serial, variables);
         rendered.mtime = now();
 
         if (rendered.type === 'file') {
@@ -231,32 +221,33 @@ class VirtualFileSystem {
     }
 
     findFirstUserHome(tree, username) {
-        const preferred = `/home/${username}`;
+        const preferred = `/C/Users/${username}`;
         if (this.getNodeByPathFromTree(tree, preferred)) {
             return preferred;
         }
 
-        const home = this.getNodeByPathFromTree(tree, '/home');
-        if (home && home.type === 'directory') {
-            const firstChild = Object.keys(home.children || {})[0];
+        const usersRoot = this.getNodeByPathFromTree(tree, '/C/Users');
+        if (usersRoot && usersRoot.type === 'directory') {
+            const firstChild = Object.keys(usersRoot.children || {}).sort(compareNames)[0];
             if (firstChild) {
-                return `/home/${firstChild}`;
+                return `/C/Users/${firstChild}`;
             }
         }
 
-        return '/';
+        return '/C';
     }
 
-    initSession(sessionId, username = 'user') {
-        const safeUser = this.normalizeUsername(username);
-        const passwdUser = safeUser === 'root' ? 'ubuntu' : safeUser;
+    initSession(sessionId, username = WINDOWS_PROFILE.defaultUser) {
+        const safeUser = resolveWindowsAccountName(username);
         const variables = {
             username: safeUser,
-            passwd_user: passwdUser,
-            hostname: 'honeypot',
-            home: `/home/${safeUser}`
+            computername: WINDOWS_PROFILE.computerName,
+            userprofile: getUserProfilePath(safeUser),
+            domain: WINDOWS_PROFILE.domain,
+            systemroot: WINDOWS_PROFILE.systemRoot
         };
-        const tree = this.renderNode(this.baseTemplate, variables);
+        const template = this.baseTemplate || this.buildFallbackTemplate();
+        const tree = this.renderNode(template, variables);
         const homeDir = this.findFirstUserHome(tree, safeUser);
 
         this.sessions.set(sessionId, {
@@ -269,36 +260,98 @@ class VirtualFileSystem {
 
     getSession(sessionId) {
         if (!this.sessions.has(sessionId)) {
-            this.initSession(sessionId, 'user');
+            this.initSession(sessionId, WINDOWS_PROFILE.defaultUser);
         }
         return this.sessions.get(sessionId);
     }
 
+    getDriveLetterFromInternal(fullPath) {
+        const parts = path.posix.normalize(fullPath || '/C').split('/').filter(Boolean);
+        return (parts[0] || 'C').toUpperCase();
+    }
+
+    displayPathToInternal(displayPath) {
+        const normalized = String(displayPath || '').split('/').join('\\');
+        const match = /^([A-Za-z]):(?:\\(.*))?$/.exec(normalized);
+        if (!match) {
+            return path.posix.normalize(normalized.split('\\').join('/'));
+        }
+
+        const drive = match[1].toUpperCase();
+        const rest = match[2] ? match[2].split('\\').filter(Boolean).join('/') : '';
+        return rest ? `/${drive}/${rest}` : `/${drive}`;
+    }
+
+    toDisplayPath(fullPath) {
+        const normalized = path.posix.normalize(fullPath || '/C');
+        const parts = normalized.split('/').filter(Boolean);
+        if (parts.length === 0) {
+            return 'C:\\';
+        }
+
+        const drive = parts[0].toUpperCase();
+        const rest = parts.slice(1).join('\\');
+        return rest ? `${drive}:\\${rest}` : `${drive}:\\`;
+    }
+
+    joinDisplayPath(basePath, childName) {
+        return basePath.endsWith('\\') ? `${basePath}${childName}` : `${basePath}\\${childName}`;
+    }
+
     resolvePath(session, targetPath = '.') {
-        let raw = targetPath;
-        if (!raw || typeof raw !== 'string') {
-            raw = '.';
+        let raw = String(targetPath ?? '.').trim();
+        if (!raw || raw === '.') {
+            return session.cwd;
+        }
+
+        if ((raw.startsWith('"') && raw.endsWith('"')) || (raw.startsWith('\'') && raw.endsWith('\''))) {
+            raw = raw.slice(1, -1);
         }
 
         if (raw === '~') {
-            raw = session.homeDir;
-        } else if (raw.startsWith('~/')) {
-            raw = path.posix.join(session.homeDir, raw.substring(2));
+            return session.homeDir;
+        }
+        if (raw.startsWith('~/') || raw.startsWith('~\\')) {
+            raw = `${this.toDisplayPath(session.homeDir)}\\${raw.substring(2)}`;
         }
 
-        const candidate = raw.startsWith('/')
-            ? path.posix.normalize(raw)
-            : path.posix.normalize(path.posix.join(session.cwd, raw));
+        raw = raw
+            .replace(/%USERPROFILE%/ig, this.toDisplayPath(session.homeDir))
+            .replace(/%SYSTEMROOT%/ig, WINDOWS_PROFILE.systemRoot)
+            .replace(/%WINDIR%/ig, WINDOWS_PROFILE.systemRoot);
 
-        return candidate.startsWith('/') ? candidate : `/${candidate}`;
+        if (raw === '/' || raw === '\\') {
+            return `/${this.getDriveLetterFromInternal(session.cwd)}`;
+        }
+
+        if (raw.startsWith('/')) {
+            if (/^\/[A-Za-z](\/|$)/.test(raw)) {
+                return path.posix.normalize(raw);
+            }
+            return path.posix.normalize(`/${this.getDriveLetterFromInternal(session.cwd)}/${raw.replace(/^\/+/, '')}`);
+        }
+
+        const windowsPath = raw.split('/').join('\\');
+        if (/^[A-Za-z]:$/.test(windowsPath)) {
+            return `/${windowsPath.charAt(0).toUpperCase()}`;
+        }
+        if (/^[A-Za-z]:\\/.test(windowsPath)) {
+            return this.displayPathToInternal(windowsPath);
+        }
+        if (windowsPath.startsWith('\\')) {
+            const drive = this.getDriveLetterFromInternal(session.cwd);
+            return this.displayPathToInternal(`${drive}:${windowsPath}`);
+        }
+
+        return path.posix.normalize(path.posix.join(session.cwd, windowsPath.split('\\').join('/')));
     }
 
     getNodeByPathFromTree(tree, fullPath) {
-        if (fullPath === '/') {
+        if (fullPath === '/' || fullPath === '') {
             return tree;
         }
 
-        const parts = fullPath.split('/').filter(Boolean);
+        const parts = path.posix.normalize(fullPath).split('/').filter(Boolean);
         let current = tree;
 
         for (const part of parts) {
@@ -317,8 +370,9 @@ class VirtualFileSystem {
 
     getParentAndName(session, fullPath) {
         const normalized = path.posix.normalize(fullPath);
-        if (normalized === '/') {
-            return { parent: null, name: '' };
+        const parts = normalized.split('/').filter(Boolean);
+        if (parts.length <= 1) {
+            return { parent: null, name: parts[0] || '' };
         }
 
         return {
@@ -327,89 +381,291 @@ class VirtualFileSystem {
         };
     }
 
+    containsWildcard(targetPath) {
+        return /[*?]/.test(String(targetPath || ''));
+    }
+
+    splitPatternTarget(targetPath) {
+        const normalized = String(targetPath || '.').trim().split('\\').join('/');
+        const lastSlash = normalized.lastIndexOf('/');
+        if (lastSlash < 0) {
+            return { parentInput: '.', pattern: normalized };
+        }
+
+        return {
+            parentInput: normalized.slice(0, lastSlash) || '.',
+            pattern: normalized.slice(lastSlash + 1) || '*'
+        };
+    }
+
     getCurrentDir(sessionId) {
-        return this.getSession(sessionId).cwd;
+        return this.toDisplayPath(this.getSession(sessionId).cwd);
     }
 
     getCurrentUser(sessionId) {
         return this.getSession(sessionId).username;
     }
 
-    setCurrentDir(sessionId, dir) {
-        const session = this.getSession(sessionId);
-        session.cwd = dir;
+    getUserProfile(sessionId) {
+        return this.toDisplayPath(this.getSession(sessionId).homeDir);
     }
 
-    formatLongEntry(name, node) {
-        const perms = formatPermissions(node);
-        const links = node.type === 'directory' ? 2 : 1;
-        const owner = node.owner || 'user';
-        const group = node.group || owner;
-        const size = node.type === 'directory' ? 4096 : Buffer.byteLength(node.content || '', 'utf8');
-        const timeText = formatTimestamp(node.mtime);
-        return `${perms} ${String(links).padStart(2, ' ')} ${owner.padEnd(8, ' ')} ${group.padEnd(8, ' ')} ${String(size).padStart(8, ' ')} ${timeText} ${name}`;
+    setCurrentDir(sessionId, dir) {
+        this.getSession(sessionId).cwd = dir;
+    }
+
+    calculateNodeSize(node) {
+        if (!node) {
+            return 0;
+        }
+        if (node.type === 'file') {
+            return Buffer.byteLength(node.content || '', 'utf8');
+        }
+
+        return Object.values(node.children || {}).reduce((sum, child) => sum + this.calculateNodeSize(child), 0);
+    }
+
+    getDriveInfo(session, fullPath) {
+        const drive = this.getDriveLetterFromInternal(fullPath);
+        const driveNode = this.getNodeByPath(session, `/${drive}`);
+        const metadata = getDriveMetadata(drive);
+        const totalBytes = Number(driveNode?.totalBytes || metadata.totalBytes || 0);
+        const usedBytes = this.calculateNodeSize(driveNode);
+        return {
+            drive,
+            label: driveNode?.label || metadata.label,
+            serial: driveNode?.serial || metadata.serial,
+            totalBytes,
+            usedBytes,
+            freeBytes: Math.max(0, totalBytes - usedBytes)
+        };
+    }
+
+    enumerateDirectoryEntries(session, directoryFullPath, options = {}) {
+        const directoryNode = this.getNodeByPath(session, directoryFullPath);
+        if (!directoryNode || directoryNode.type !== 'directory') {
+            return { success: false, error: 'The system cannot find the path specified.' };
+        }
+
+        const matcher = options.pattern ? wildcardToRegExp(options.pattern) : null;
+        const entries = [];
+        const names = Object.keys(directoryNode.children || {}).sort(compareNames);
+
+        for (const name of names) {
+            const child = directoryNode.children[name];
+            if (!options.showHidden && child.hidden) {
+                continue;
+            }
+            if (options.directoriesOnly && child.type !== 'directory') {
+                continue;
+            }
+            if (options.filesOnly && child.type !== 'file') {
+                continue;
+            }
+            if (matcher && !matcher.test(name)) {
+                continue;
+            }
+
+            entries.push({
+                name,
+                node: child,
+                fullPath: path.posix.join(directoryFullPath, name),
+                displayPath: this.joinDisplayPath(this.toDisplayPath(directoryFullPath), name)
+            });
+        }
+
+        return { success: true, node: directoryNode, entries };
+    }
+
+    formatDirectoryEntries(directoryFullPath, entries, driveInfo, options = {}) {
+        if (options.bare) {
+            return entries
+                .map((entry) => (options.recursive ? entry.displayPath : entry.name))
+                .join('\n');
+        }
+
+        if (entries.length === 0 && options.pattern) {
+            return 'File Not Found';
+        }
+
+        const lines = [
+            ` Volume in drive ${driveInfo.drive} is ${driveInfo.label}`,
+            ` Volume Serial Number is ${driveInfo.serial}`,
+            '',
+            ` Directory of ${this.toDisplayPath(directoryFullPath)}`,
+            ''
+        ];
+
+        let fileCount = 0;
+        let dirCount = 0;
+        let fileBytes = 0;
+
+        for (const entry of entries) {
+            if (entry.node.type === 'directory') {
+                dirCount += 1;
+            } else {
+                fileCount += 1;
+                fileBytes += this.calculateNodeSize(entry.node);
+            }
+
+            const sizeText = entry.node.type === 'directory'
+                ? '<DIR>'.padStart(14, ' ')
+                : formatNumber(this.calculateNodeSize(entry.node)).padStart(14, ' ');
+            lines.push(`${formatDirTimestamp(entry.node.mtime)}    ${sizeText} ${entry.name}`);
+        }
+
+        lines.push(`${String(fileCount).padStart(16, ' ')} File(s) ${formatNumber(fileBytes).padStart(20, ' ')} bytes`);
+        lines.push(`${String(dirCount).padStart(16, ' ')} Dir(s) ${formatNumber(driveInfo.freeBytes).padStart(20, ' ')} bytes free`);
+        return lines.join('\n');
+    }
+
+    buildRecursiveDirectoryOutput(session, startPath, options = {}) {
+        const sections = [];
+
+        const walk = (directoryFullPath) => {
+            const listed = this.enumerateDirectoryEntries(session, directoryFullPath, {
+                showHidden: options.showHidden,
+                directoriesOnly: options.directoriesOnly,
+                filesOnly: options.filesOnly,
+                pattern: options.pattern
+            });
+            if (!listed.success) {
+                return;
+            }
+
+            if (options.bare) {
+                for (const entry of listed.entries) {
+                    sections.push(entry.displayPath);
+                }
+            } else {
+                sections.push(this.formatDirectoryEntries(directoryFullPath, listed.entries, this.getDriveInfo(session, directoryFullPath), options));
+            }
+
+            const childDirs = this.enumerateDirectoryEntries(session, directoryFullPath, {
+                showHidden: options.showHidden,
+                directoriesOnly: true
+            });
+            if (!childDirs.success) {
+                return;
+            }
+
+            for (const child of childDirs.entries) {
+                walk(child.fullPath);
+            }
+        };
+
+        walk(startPath);
+        return sections.filter(Boolean).join(options.bare ? '\n' : '\n\n');
+    }
+
+    resolveListingTarget(session, targetPath = '.') {
+        if (this.containsWildcard(targetPath)) {
+            const { parentInput, pattern } = this.splitPatternTarget(targetPath);
+            const parentFullPath = this.resolvePath(session, parentInput);
+            const node = this.getNodeByPath(session, parentFullPath);
+            if (!node || node.type !== 'directory') {
+                return { success: false, error: 'The system cannot find the path specified.' };
+            }
+            return {
+                success: true,
+                type: 'directory',
+                fullPath: parentFullPath,
+                node,
+                pattern
+            };
+        }
+
+        const fullPath = this.resolvePath(session, targetPath);
+        const node = this.getNodeByPath(session, fullPath);
+        if (!node) {
+            return { success: false, error: 'The system cannot find the path specified.' };
+        }
+
+        return {
+            success: true,
+            type: node.type,
+            fullPath,
+            node,
+            name: path.posix.basename(fullPath)
+        };
     }
 
     listDirectory(sessionId, targetPath = '.', options = {}) {
         const session = this.getSession(sessionId);
-        const fullPath = this.resolvePath(session, targetPath);
-        const node = this.getNodeByPath(session, fullPath);
-
-        if (!node) {
-            return { success: false, error: `ls: cannot access '${targetPath}': No such file or directory` };
+        const target = this.resolveListingTarget(session, targetPath);
+        if (!target.success) {
+            return { success: false, error: target.error };
         }
 
-        const showAll = Boolean(options.all);
-        const showLong = Boolean(options.long);
-
-        if (node.type === 'file') {
-            const name = path.posix.basename(fullPath);
-            if (showLong) {
-                return { success: true, items: [name], output: this.formatLongEntry(name, node) };
-            }
-            return { success: true, items: [name], output: name };
+        if (target.type === 'file') {
+            const entry = {
+                name: target.name,
+                node: target.node,
+                fullPath: target.fullPath,
+                displayPath: this.toDisplayPath(target.fullPath)
+            };
+            const directoryPath = path.posix.dirname(target.fullPath);
+            return {
+                success: true,
+                items: [entry.name],
+                entries: [entry],
+                output: this.formatDirectoryEntries(directoryPath, [entry], this.getDriveInfo(session, directoryPath), options)
+            };
         }
 
-        const names = Object.keys(node.children || {}).sort((a, b) => a.localeCompare(b));
-        let visibleNames = names.filter((name) => showAll || !name.startsWith('.'));
-
-        if (showAll) {
-            visibleNames = ['.', '..', ...visibleNames];
+        if (options.recursive) {
+            const listed = this.enumerateDirectoryEntries(session, target.fullPath, {
+                showHidden: options.showHidden,
+                directoriesOnly: options.directoriesOnly,
+                filesOnly: options.filesOnly,
+                pattern: target.pattern || options.pattern || null
+            });
+            return {
+                success: true,
+                items: listed.success ? listed.entries.map((entry) => entry.name) : [],
+                entries: listed.success ? listed.entries : [],
+                output: this.buildRecursiveDirectoryOutput(session, target.fullPath, {
+                    ...options,
+                    pattern: target.pattern || options.pattern || null
+                })
+            };
         }
 
-        if (!showLong) {
-            return { success: true, items: visibleNames, output: visibleNames.join('  ') };
-        }
-
-        const lines = visibleNames.map((name) => {
-            if (name === '.') {
-                return this.formatLongEntry('.', node);
-            }
-            if (name === '..') {
-                const parentPath = path.posix.dirname(fullPath);
-                const parentNode = this.getNodeByPath(session, parentPath) || node;
-                return this.formatLongEntry('..', parentNode);
-            }
-            return this.formatLongEntry(name, node.children[name]);
+        const listed = this.enumerateDirectoryEntries(session, target.fullPath, {
+            showHidden: options.showHidden,
+            directoriesOnly: options.directoriesOnly,
+            filesOnly: options.filesOnly,
+            pattern: target.pattern || options.pattern || null
         });
+        if (!listed.success) {
+            return listed;
+        }
 
-        return { success: true, items: visibleNames, output: lines.join('\n') };
+        return {
+            success: true,
+            items: listed.entries.map((entry) => entry.name),
+            entries: listed.entries,
+            output: this.formatDirectoryEntries(target.fullPath, listed.entries, this.getDriveInfo(session, target.fullPath), {
+                ...options,
+                pattern: target.pattern || options.pattern || null
+            })
+        };
     }
 
-    changeDirectory(sessionId, targetPath = '~') {
+    changeDirectory(sessionId, targetPath = '.') {
         const session = this.getSession(sessionId);
         const fullPath = this.resolvePath(session, targetPath);
         const node = this.getNodeByPath(session, fullPath);
 
         if (!node) {
-            return { success: false, error: `cd: ${targetPath}: No such file or directory` };
+            return { success: false, error: 'The system cannot find the path specified.' };
         }
         if (node.type !== 'directory') {
-            return { success: false, error: `cd: ${targetPath}: Not a directory` };
+            return { success: false, error: 'The directory name is invalid.' };
         }
 
         session.cwd = fullPath;
-        return { success: true, newDir: fullPath };
+        return { success: true, newDir: this.toDisplayPath(fullPath) };
     }
 
     readFile(sessionId, filePath) {
@@ -418,12 +674,12 @@ class VirtualFileSystem {
         const node = this.getNodeByPath(session, fullPath);
 
         if (!node) {
-            return { success: false, error: `cat: ${filePath}: No such file or directory` };
+            return { success: false, error: 'The system cannot find the file specified.' };
         }
         if (node.type !== 'file') {
-            return { success: false, error: `cat: ${filePath}: Is a directory` };
+            return { success: false, error: 'Access is denied.' };
         }
-        return { success: true, content: node.content || '' };
+        return { success: true, content: node.content || '', fullPath };
     }
 
     statPath(sessionId, targetPath = '.') {
@@ -431,16 +687,16 @@ class VirtualFileSystem {
         const fullPath = this.resolvePath(session, targetPath);
         const node = this.getNodeByPath(session, fullPath);
         if (!node) {
-            return { success: false, error: `No such file or directory: ${targetPath}` };
+            return { success: false, error: 'The system cannot find the path specified.' };
         }
 
-        const size = node.type === 'file' ? Buffer.byteLength(node.content || '', 'utf8') : 4096;
+        const size = node.type === 'file' ? Buffer.byteLength(node.content || '', 'utf8') : 0;
         const baseMode = parseInt(String(node.mode || (node.type === 'directory' ? '0755' : '0644')), 8);
-        // SFTP attrs.mode needs POSIX file type bits; otherwise some clients mis-detect directories.
         const fileTypeBits = node.type === 'directory' ? 0o040000 : 0o100000;
         return {
             success: true,
             fullPath,
+            displayPath: this.toDisplayPath(fullPath),
             node,
             stats: {
                 mode: fileTypeBits | baseMode,
@@ -460,29 +716,32 @@ class VirtualFileSystem {
         const existingNode = this.getNodeByPath(session, fullPath);
 
         if (existingNode) {
-            if (existingNode.type !== 'file') {
-                return { success: false, error: `cannot write '${filePath}': Is a directory` };
+            if (existingNode.type !== 'file' || existingNode.readonly) {
+                return { success: false, error: 'Access is denied.' };
             }
             existingNode.content = append ? `${existingNode.content || ''}${String(content)}` : String(content);
             existingNode.mtime = now();
-            return { success: true };
+            return { success: true, fullPath };
         }
 
         const { parent, name } = this.getParentAndName(session, fullPath);
         if (!parent || parent.type !== 'directory') {
-            return { success: false, error: `cannot write '${filePath}': No such file or directory` };
+            return { success: false, error: 'The system cannot find the path specified.' };
         }
 
         parent.children[name] = {
             type: 'file',
             owner: session.username,
-            group: session.username,
             mode: '0644',
+            hidden: false,
+            system: false,
+            readonly: false,
+            archive: true,
             mtime: now(),
             content: String(content)
         };
         parent.mtime = now();
-        return { success: true };
+        return { success: true, fullPath };
     }
 
     createFile(sessionId, filePath, content = '') {
@@ -491,28 +750,14 @@ class VirtualFileSystem {
         const existingNode = this.getNodeByPath(session, fullPath);
 
         if (existingNode) {
-            if (existingNode.type === 'directory') {
-                return { success: false, error: `touch: cannot touch '${filePath}': Is a directory` };
+            if (existingNode.type === 'directory' || existingNode.readonly) {
+                return { success: false, error: 'Access is denied.' };
             }
             existingNode.mtime = now();
-            return { success: true };
+            return { success: true, fullPath };
         }
 
-        const { parent, name } = this.getParentAndName(session, fullPath);
-        if (!parent || parent.type !== 'directory') {
-            return { success: false, error: `touch: cannot touch '${filePath}': No such file or directory` };
-        }
-
-        parent.children[name] = {
-            type: 'file',
-            owner: session.username,
-            group: session.username,
-            mode: '0644',
-            mtime: now(),
-            content
-        };
-        parent.mtime = now();
-        return { success: true };
+        return this.writeFile(sessionId, filePath, content, { append: false });
     }
 
     createDirectory(sessionId, dirPath, options = {}) {
@@ -520,52 +765,58 @@ class VirtualFileSystem {
         const fullPath = this.resolvePath(session, dirPath);
         const { parents = false } = options;
 
-        if (fullPath === '/') {
-            return { success: true };
+        if (path.posix.normalize(fullPath).split('/').filter(Boolean).length <= 1) {
+            return { success: true, fullPath };
         }
 
         if (!parents) {
             const existing = this.getNodeByPath(session, fullPath);
             if (existing) {
-                return { success: false, error: `mkdir: cannot create directory '${dirPath}': File exists` };
+                return { success: false, error: `A subdirectory or file ${this.toDisplayPath(fullPath)} already exists.` };
             }
 
             const { parent, name } = this.getParentAndName(session, fullPath);
             if (!parent || parent.type !== 'directory') {
-                return { success: false, error: `mkdir: cannot create directory '${dirPath}': No such file or directory` };
+                return { success: false, error: 'The system cannot find the path specified.' };
             }
 
             parent.children[name] = {
                 type: 'directory',
                 owner: session.username,
-                group: session.username,
                 mode: '0755',
+                hidden: false,
+                system: false,
+                readonly: false,
+                archive: false,
                 mtime: now(),
                 children: {}
             };
             parent.mtime = now();
-            return { success: true };
+            return { success: true, fullPath };
         }
 
-        const parts = fullPath.split('/').filter(Boolean);
+        const parts = path.posix.normalize(fullPath).split('/').filter(Boolean);
         let current = session.tree;
         for (const part of parts) {
             if (!current.children[part]) {
                 current.children[part] = {
                     type: 'directory',
                     owner: session.username,
-                    group: session.username,
                     mode: '0755',
+                    hidden: false,
+                    system: false,
+                    readonly: false,
+                    archive: false,
                     mtime: now(),
                     children: {}
                 };
                 current.mtime = now();
             } else if (current.children[part].type !== 'directory') {
-                return { success: false, error: `mkdir: cannot create directory '${dirPath}': Not a directory` };
+                return { success: false, error: 'The directory name is invalid.' };
             }
             current = current.children[part];
         }
-        return { success: true };
+        return { success: true, fullPath };
     }
 
     remove(sessionId, targetPath, options = {}) {
@@ -573,8 +824,8 @@ class VirtualFileSystem {
         const fullPath = this.resolvePath(session, targetPath);
         const { recursive = false, force = false } = options;
 
-        if (fullPath === '/') {
-            return { success: false, error: "rm: cannot remove '/': Operation not permitted" };
+        if (path.posix.normalize(fullPath).split('/').filter(Boolean).length <= 1) {
+            return { success: false, error: 'Access is denied.' };
         }
 
         const { parent, name } = this.getParentAndName(session, fullPath);
@@ -582,12 +833,15 @@ class VirtualFileSystem {
             if (force) {
                 return { success: true };
             }
-            return { success: false, error: `rm: cannot remove '${targetPath}': No such file or directory` };
+            return { success: false, error: 'The system cannot find the file specified.' };
         }
 
         const node = parent.children[name];
-        if (node.type === 'directory' && !recursive) {
-            return { success: false, error: `rm: cannot remove '${targetPath}': Is a directory` };
+        if (node.readonly && !force) {
+            return { success: false, error: 'Access is denied.' };
+        }
+        if (node.type === 'directory' && !recursive && Object.keys(node.children || {}).length > 0) {
+            return { success: false, error: 'The directory is not empty.' };
         }
 
         delete parent.children[name];
@@ -603,10 +857,10 @@ class VirtualFileSystem {
 
         const sourceNode = this.getNodeByPath(session, sourceFullPath);
         if (!sourceNode) {
-            return { success: false, error: `cp: cannot stat '${sourcePath}': No such file or directory` };
+            return { success: false, error: 'The system cannot find the file specified.' };
         }
         if (sourceNode.type === 'directory' && !recursive) {
-            return { success: false, error: `cp: -r not specified; omitting directory '${sourcePath}'` };
+            return { success: false, error: 'The parameter is incorrect.' };
         }
 
         let destinationPath = targetFullPath;
@@ -617,13 +871,13 @@ class VirtualFileSystem {
 
         const { parent, name } = this.getParentAndName(session, destinationPath);
         if (!parent || parent.type !== 'directory') {
-            return { success: false, error: `cp: cannot create regular file '${targetPath}': No such file or directory` };
+            return { success: false, error: 'The system cannot find the path specified.' };
         }
 
         parent.children[name] = deepClone(sourceNode);
         parent.children[name].mtime = now();
         parent.mtime = now();
-        return { success: true };
+        return { success: true, fullPath: destinationPath };
     }
 
     move(sessionId, sourcePath, targetPath) {
@@ -638,62 +892,51 @@ class VirtualFileSystem {
         const session = this.getSession(sessionId);
         const startFullPath = this.resolvePath(session, startPath);
         const startNode = this.getNodeByPath(session, startFullPath);
-
         if (!startNode) {
-            return { success: false, error: `find: '${startPath}': No such file or directory` };
+            return { success: false, error: 'The system cannot find the path specified.' };
         }
 
-        const namePattern = options.name || '*';
+        const matcher = wildcardToRegExp(options.name || '*');
         const typeFilter = options.type || null;
-        const maxDepth = Number.isFinite(Number(options.maxDepth)) ? Number(options.maxDepth) : 8;
-        const matcher = wildcardToRegExp(namePattern);
         const results = [];
 
-        const walk = (node, fullPath, depth) => {
-            const baseName = fullPath === '/' ? '/' : path.posix.basename(fullPath);
-            const typeMatch = !typeFilter ||
+        const walk = (node, fullPath) => {
+            const baseName = path.posix.basename(fullPath) || this.toDisplayPath(fullPath);
+            const matchesType = !typeFilter ||
                 (typeFilter === 'f' && node.type === 'file') ||
                 (typeFilter === 'd' && node.type === 'directory');
 
-            if (typeMatch && matcher.test(baseName)) {
-                results.push(fullPath);
+            if (matchesType && matcher.test(baseName)) {
+                results.push(this.toDisplayPath(fullPath));
             }
 
-            if (node.type !== 'directory' || depth >= maxDepth) {
+            if (node.type !== 'directory') {
                 return;
             }
 
-            const childNames = Object.keys(node.children || {}).sort((a, b) => a.localeCompare(b));
-            for (const name of childNames) {
-                walk(node.children[name], path.posix.join(fullPath, name), depth + 1);
+            const names = Object.keys(node.children || {}).sort(compareNames);
+            for (const name of names) {
+                walk(node.children[name], path.posix.join(fullPath, name));
             }
         };
 
-        walk(startNode, startFullPath, 0);
+        walk(startNode, startFullPath);
         return { success: true, items: results, output: results.join('\n') };
     }
 
     getPromptPath(sessionId) {
-        const session = this.getSession(sessionId);
-        const currentDir = session.cwd;
-        const homeDir = session.homeDir;
-
-        if (currentDir === homeDir) {
-            return '~';
-        }
-        if (currentDir.startsWith(`${homeDir}/`)) {
-            return `~${currentDir.substring(homeDir.length)}`;
-        }
-        return currentDir;
+        return this.toDisplayPath(this.getSession(sessionId).cwd);
     }
 
     getSessionContext(sessionId) {
         const session = this.getSession(sessionId);
-        const listingResult = this.listDirectory(sessionId, '.', { all: true, long: false });
+        const listingResult = this.listDirectory(sessionId, '.', { showHidden: false, bare: true });
         return {
             username: session.username,
-            cwd: session.cwd,
+            cwd: this.toDisplayPath(session.cwd),
+            homeDir: this.toDisplayPath(session.homeDir),
             promptPath: this.getPromptPath(sessionId),
+            currentDrive: `${this.getDriveLetterFromInternal(session.cwd)}:`,
             directoryListing: listingResult.success ? listingResult.items.slice(0, 60) : []
         };
     }

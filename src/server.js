@@ -7,6 +7,7 @@ const Logger = require('./logger');
 const AIService = require('./ai-service');
 const VirtualFileSystem = require('./filesystem');
 const CommandHandler = require('./command-handler');
+const { WINDOWS_PROFILE, resolveWindowsAccountName } = require('./windows-profile');
 
 const DEFAULT_CONFIG = require('../config.example.json');
 
@@ -141,12 +142,12 @@ function ensureRuntimeSession(sessionId) {
         return state;
     }
 
-    const username = state.username || 'user';
+    const username = state.username || WINDOWS_PROFILE.defaultUser;
     virtualFS.initSession(sessionId, username);
     aiService.initSession(sessionId, {
         username,
         remoteAddress: state.remoteAddress,
-        hostname: 'honeypot',
+        hostname: WINDOWS_PROFILE.computerName,
         sessionId
     });
     state.runtimeReady = true;
@@ -195,10 +196,8 @@ function unregisterChannel(sessionId, reason = 'channel_close') {
 }
 
 function getPrompt(sessionId) {
-    const state = getSessionState(sessionId);
-    const username = state?.username || 'user';
     const promptPath = virtualFS.getPromptPath(sessionId);
-    return `${username}@honeypot:${promptPath}$ `;
+    return `${promptPath}>`;
 }
 
 function normalizeForTerminal(text) {
@@ -285,8 +284,8 @@ function handleShellChannel(channel, sessionId) {
     }
     state.historyCursor = null;
 
-    channel.write('Welcome to Ubuntu 22.04.4 LTS\r\n');
-    channel.write(`Last login: ${new Date().toUTCString()} from ${state.remoteAddress}\r\n`);
+    channel.write(`${WINDOWS_PROFILE.banner}\r\n`);
+    channel.write('(c) Microsoft Corporation. All rights reserved.\r\n\r\n');
     channel.write(getPrompt(sessionId));
 
     let commandBuffer = '';
@@ -404,7 +403,7 @@ function handleShellChannel(channel, sessionId) {
 
             if (char === '\u0004') {
                 logger.logInput(sessionId, '^D');
-                channel.write('\r\nlogout\r\n');
+                channel.write('\r\n');
                 channel.close();
                 return;
             }
@@ -429,10 +428,9 @@ function handleShellChannel(channel, sessionId) {
                 }
                 pushInputHistory(command);
 
-                if (command === 'exit' || command === 'logout') {
+                if (command.toLowerCase() === 'exit') {
                     logger.logInput(sessionId, command);
-                    logger.logCommand(sessionId, command, 'logout', false, { source: 'builtin', exitCode: 0 });
-                    channel.write('logout\r\n');
+                    logger.logCommand(sessionId, command, 'exit', false, { source: 'builtin', exitCode: 0 });
                     channel.close();
                     return;
                 }
@@ -513,7 +511,8 @@ function handleSftpChannel(sftp, sessionId) {
     sftp.on('REALPATH', (reqid, givenPath) => {
         const session = virtualFS.getSession(sessionId);
         const fullPath = virtualFS.resolvePath(session, givenPath || '.');
-        sftp.name(reqid, [{ filename: fullPath, longname: fullPath, attrs: {} }]);
+        const displayPath = virtualFS.toDisplayPath(fullPath);
+        sftp.name(reqid, [{ filename: displayPath, longname: displayPath, attrs: {} }]);
     });
 
     sftp.on('STAT', (reqid, givenPath) => {
@@ -1044,7 +1043,8 @@ const sshServer = new Server(
             remotePort,
             localAddress,
             localPort,
-            username: 'user',
+            username: WINDOWS_PROFILE.defaultUser,
+            requestedUsername: WINDOWS_PROFILE.defaultUser,
             channelCount: 0,
             runtimeReady: false,
             closed: false,
@@ -1057,17 +1057,20 @@ const sshServer = new Server(
 
         client.on('authentication', (ctx) => {
             const state = getSessionState(sessionId);
+            const requestedUsername = ctx.username || WINDOWS_PROFILE.defaultUser;
+            const sessionUsername = resolveWindowsAccountName(requestedUsername);
             if (state) {
-                state.username = ctx.username || 'user';
+                state.requestedUsername = requestedUsername;
+                state.username = sessionUsername;
             }
 
             const password = ctx.method === 'password' ? (ctx.password || '') : '(non-password)';
-            logger.logAuth(sessionId, ctx.username || 'user', password, remoteAddress, true, ctx.method);
+            logger.logAuth(sessionId, requestedUsername, password, remoteAddress, true, ctx.method);
             const trapHost = state?.localAddress || HOST;
             const trapPort = state?.localPort || PORT;
             const loginCmd = trapPort === 22
-                ? `ssh ${ctx.username || 'user'}@${trapHost}`
-                : `ssh ${ctx.username || 'user'}@${trapHost} -p ${trapPort}`;
+                ? `ssh ${requestedUsername}@${trapHost}`
+                : `ssh ${requestedUsername}@${trapHost} -p ${trapPort}`;
             const loginRequest = `${loginCmd}\npassword: ${password}`;
             logReportEvent(sessionId, 'connection', loginRequest, '');
             ctx.accept();
